@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SubmenuReportesCM from './SubmenuReportesCM';
 import MenuExportarReportesCM from './MenuExportarReportesCM';
+import GraficaTiemposPauteoUI from './GraficaTiemposPauteoUI';
 import ModalEditarRequerimiento from '../../../requerimientos/presentation/components/ModalEditarRequerimiento';
 import { eliminarRequerimiento } from '../../../requerimientos/infrastructure/requerimiento.api';
 import { quitarPautaCm } from '../../infrastructure/cm.api';
@@ -38,15 +39,14 @@ export default function PanelCmUI({ tareas = [], reportes = [], cargando, cargan
   const [requerimientoAEditar, setRequerimientoAEditar] = useState(null);
   const reducirMovimiento = useReducedMotion();
 
-  // Submenú de períodos: deriva de pautas y reportes; por defecto el mes en curso
-  const itemsPeriodo = useMemo(() => [...tareas, ...reportes], [tareas, reportes]);
+  // Submenú de períodos: refleja la cantidad de propiedades/requerimientos reales
   const {
     periodos: periodosDisponibles,
     conteos: conteosPeriodos,
     sinPeriodo: sinPeriodoCount,
     periodoActivo,
     setPeriodoSel
-  } = useFiltroPeriodos(itemsPeriodo);
+  } = useFiltroPeriodos(tareas);
 
   const tareasFiltradas = useMemo(
     () => filtrarPorPeriodo(tareas, periodoActivo),
@@ -351,6 +351,28 @@ export default function PanelCmUI({ tareas = [], reportes = [], cargando, cargan
                   <span className="sm:hidden">Reportes</span>
                 </span>
               </button>
+              <button
+                type="button"
+                onClick={() => { setVistaModo('tiempos'); setAgenteSeleccionadoId(null); }}
+                aria-pressed={vistaModo === 'tiempos'}
+                className="relative flex-1 sm:flex-initial flex items-center justify-center px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors active:scale-95"
+                style={{ color: vistaModo === 'tiempos' ? 'white' : 'var(--color-on-surface-variant)' }}
+              >
+                {vistaModo === 'tiempos' && (
+                  <motion.span
+                    layoutId="cm-vista-pill"
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg"
+                    transition={reducirMovimiento ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 38, mass: 0.7 }}
+                    style={{ background: 'var(--color-primary-container)', boxShadow: '0 2px 6px rgba(37,99,235,0.25)' }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">timelapse</span>
+                  <span className="hidden sm:inline">Tiempos y Plazos</span>
+                  <span className="sm:hidden">Tiempos</span>
+                </span>
+              </button>
             </div>
           )}
         </div>
@@ -612,6 +634,14 @@ export default function PanelCmUI({ tareas = [], reportes = [], cargando, cargan
           reportes={reportesFiltrados}
           cargando={cargandoReportes}
           busqueda={busqueda}
+        />
+      )}
+
+      {/* ── VISTA 5: Métricas y Gráficas de Tiempos y Plazos de Pauteo ── */}
+      {!agenteActivo && vistaModo === 'tiempos' && (
+        <GraficaTiemposPauteoUI
+          tareas={tareasFiltradas}
+          alSeleccionarPropiedad={alSeleccionarPropiedad}
         />
       )}
 
